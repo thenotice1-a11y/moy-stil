@@ -204,5 +204,5 @@ const ColorType = (() => {
     return { ...SEASONS[season], season, subName, subNote };
   }
 
-  return { analyze, info, QUIZ, DRAPES, OBSOLETE, SUBS, SEASONS };
+  return { analyze, info, rgb2lab, QUIZ, DRAPES, OBSOLETE, SUBS, SEASONS };
 })();

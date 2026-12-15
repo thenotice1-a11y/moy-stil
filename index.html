@@ -16,15 +16,20 @@
     <nav>
       <button data-nav="profile">Профиль</button>
       <button data-nav="report">Разбор</button>
-      <button data-nav="wardrobe">Гардероб <small>скоро</small></button>
+      <button data-nav="wardrobe">Гардероб</button>
+      <button data-nav="outfits">Образы</button>
     </nav>
   </header>
   <main id="app"></main>
+  <div id="sheet"></div>
 
   <script src="js/db.js"></script>
   <script src="js/body.js"></script>
   <script src="js/color.js"></script>
   <script src="js/dresses.js"></script>
+  <script src="js/wardrobe.js"></script>
+  <script>const App = { views: {}, after: {}, actions: {} };</script>
+  <script src="js/wardrobe-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

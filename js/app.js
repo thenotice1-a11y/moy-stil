@@ -306,19 +306,26 @@
     </button>`;
   }
 
-  function viewWardrobe() {
-    return `<section class="intro"><h1>Гардероб</h1>
-      <p>Следующий этап: загрузка своих вещей, скрины из магазинов, подбор комплектов в ваших цветах и под вашу фигуру.</p></section>`;
-  }
-
   const rgb = a => a ? `rgb(${a[0]},${a[1]},${a[2]})` : 'transparent';
 
   // ---------- рендер ----------
+  const views = { profile: viewProfile, report: viewReport };
   function render() {
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === state.view));
-    app.innerHTML = state.view === 'profile' ? viewProfile() : state.view === 'report' ? viewReport() : viewWardrobe();
+    const v = views[state.view] || App.views[state.view] || viewProfile;
+    app.innerHTML = v();
     if (state.view === 'report') bindDrag();
+    if (App.after[state.view]) App.after[state.view]();
   }
+
+  // Текущий цветотип (или null, если тест не пройден) и тип фигуры
+  function colorKey() {
+    const p = state.profile;
+    if (p.seasonOverride) return p.seasonOverride;
+    const answered = [...ColorType.DRAPES, ...ColorType.QUIZ].filter(q => p.quiz[q.key]).length;
+    return answered >= 5 ? ColorType.analyze(p).key : null;
+  }
+  const bodyType = () => BodyType.classify(state.profile.params);
 
   // ---------- события ----------
   let uploadSlot = null;
@@ -362,6 +369,8 @@
         p.tryon.style = el.dataset.style; save(); updateTryon(true); break;
       case 'try-color':
         p.tryon.color = el.dataset.color; save(); updateTryon(false); break;
+      default:
+        if (App.actions[el.dataset.act]) App.actions[el.dataset.act](el, e);
     }
   });
 
@@ -379,9 +388,11 @@
       state.drapeBest = state.drapeAvoid = null;
       save(); render();
     }
+    if (App.onChange) App.onChange(e);
   });
 
   document.addEventListener('input', e => {
+    if (App.onInput) App.onInput(e);
     const k = e.target.dataset.param;
     if (k) { state.profile.params[k] = e.target.value; save(); }
     if (e.target.dataset.actInput === 'try-size') {
@@ -429,35 +440,38 @@
 
   // Перетаскивание силуэта по фото
   function bindDrag() {
-    const box = document.getElementById('tryon');
-    const layer = document.getElementById('dressLayer');
+    makeDraggable(document.getElementById('dressLayer'), document.getElementById('tryon'), state.profile.tryon, save);
+  }
+
+  // Перетаскивание слоя по фото; obj хранит x, y (в % от контейнера)
+  function makeDraggable(layer, box, obj, onEnd) {
     if (!box || !layer) return;
     let start = null;
     layer.addEventListener('pointerdown', e => {
       e.preventDefault();
       layer.setPointerCapture(e.pointerId);
-      const t = state.profile.tryon;
-      start = { px: e.clientX, py: e.clientY, x: t.x, y: t.y, r: box.getBoundingClientRect() };
+      start = { px: e.clientX, py: e.clientY, x: obj.x, y: obj.y, r: box.getBoundingClientRect() };
     });
     layer.addEventListener('pointermove', e => {
       if (!start) return;
-      const t = state.profile.tryon;
-      t.x = Math.min(100, Math.max(0, start.x + (e.clientX - start.px) / start.r.width * 100));
-      t.y = Math.min(95, Math.max(-20, start.y + (e.clientY - start.py) / start.r.height * 100));
-      layer.style.left = t.x + '%';
-      layer.style.top = t.y + '%';
+      obj.x = Math.min(100, Math.max(0, start.x + (e.clientX - start.px) / start.r.width * 100));
+      obj.y = Math.min(95, Math.max(-20, start.y + (e.clientY - start.py) / start.r.height * 100));
+      layer.style.left = obj.x + '%';
+      layer.style.top = obj.y + '%';
     });
-    const end = () => { if (start) { start = null; save(); } };
+    const end = () => { if (start) { start = null; onEnd && onEnd(); } };
     layer.addEventListener('pointerup', end);
     layer.addEventListener('pointercancel', end);
   }
 
+  Object.assign(App, { state, save, render, toast, readImage, esc, colorKey, bodyType, makeDraggable });
+
   // ---------- старт ----------
-  DB.get('profile').then(saved => {
+  Promise.all([DB.get('profile'), Wardrobe.load().catch(() => [])]).then(([saved]) => {
     if (saved) state.profile = { ...state.profile, ...saved };
     for (const k of ColorType.OBSOLETE) delete state.profile.quiz[k];
     const has = BodyType.classify(state.profile.params);
-    if (has && Object.keys(state.profile.quiz).length >= 5) state.view = 'report';
+    if (has && Object.keys(state.profile.quiz).length >= 5) state.view = Wardrobe.all().length ? 'wardrobe' : 'report';
     render();
   }).catch(() => { toast('Хранилище недоступно: данные не сохранятся'); render(); });
 })();

@@ -29,5 +29,14 @@ const DB = (() => {
       tx.onerror = () => reject(tx.error);
     });
   }
-  return { get, set };
+  async function del(key) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  return { get, set, del };
 })();
