@@ -1,0 +1,11 @@
+debug.log
+*.log
+.DS_Store
+Thumbs.db
+
+# личные скриншоты и фото — никогда не публиковать
+/*.png
+/*.jpg
+/*.jpeg
+/*.heic
+/*.webp

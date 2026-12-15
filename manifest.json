@@ -1,0 +1,9 @@
+{
+  "name": "Мой стиль",
+  "short_name": "Мой стиль",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7f2ee",
+  "theme_color": "#f7f2ee",
+  "lang": "ru"
+}
